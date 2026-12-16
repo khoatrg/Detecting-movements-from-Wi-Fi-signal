@@ -1,0 +1,105 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="theme-color" content="#101821">
+    <title>Change Impact Explorer</title>
+    <link rel="stylesheet" href="./styles.css">
+    <script type="module" src="./src/app.js"></script>
+  </head>
+  <body>
+    <main class="app">
+      <header class="topbar">
+        <a class="brand" href="/" aria-label="Change Impact Explorer home">
+          <span class="brand-mark" aria-hidden="true">⌁</span>
+          <span>TRACE<span class="brand-light">/MAP</span></span>
+        </a>
+        <span class="local-badge"><span></span> LOCAL ANALYSIS</span>
+      </header>
+
+      <section class="intro">
+        <p class="eyebrow">CHANGE SURFACE INTELLIGENCE</p>
+        <h1>Know what a change<br><span>could affect.</span></h1>
+        <p class="lede">Trace imports, find downstream tests, and prioritize review with a transparent impact map grounded in your Git history.</p>
+      </section>
+
+      <section class="workspace" aria-label="Repository impact analysis">
+        <div class="workspace-top">
+          <div class="repo-context">
+            <span class="repo-icon" aria-hidden="true">⌘</span>
+            <div>
+              <p class="repo-label">ANALYZING REPOSITORY</p>
+              <h2 id="repo-name">Loading repository…</h2>
+            </div>
+          </div>
+          <button id="refresh" class="icon-button" type="button" aria-label="Refresh analysis" title="Refresh">↻</button>
+        </div>
+
+        <div id="error" class="error" role="alert" hidden></div>
+
+        <div class="selector-row">
+          <label for="source-file">What if this file changed?</label>
+          <div class="selector-controls">
+            <select id="source-file" aria-label="Choose a source file"></select>
+            <button id="analyze" type="button">Analyze impact <span aria-hidden="true">↗</span></button>
+          </div>
+          <p id="change-summary" class="change-summary">Checking working-tree changes…</p>
+        </div>
+
+        <div class="metrics" aria-label="Analysis summary">
+          <article class="metric">
+            <span class="metric-icon orange" aria-hidden="true">✳</span>
+            <div><p>CHANGED FILES</p><strong id="metric-changed">—</strong></div>
+          </article>
+          <article class="metric">
+            <span class="metric-icon blue" aria-hidden="true">⌘</span>
+            <div><p>IN THE BLAST RADIUS</p><strong id="metric-affected">—</strong></div>
+          </article>
+          <article class="metric">
+            <span class="metric-icon green" aria-hidden="true">✓</span>
+            <div><p>RELATED TESTS</p><strong id="metric-tests">—</strong></div>
+          </article>
+          <article class="metric">
+            <span class="metric-icon purple" aria-hidden="true">↗</span>
+            <div><p>HIGH RISK</p><strong id="metric-risk">—</strong></div>
+          </article>
+        </div>
+
+        <div class="analysis-grid">
+          <section class="map-panel" aria-labelledby="map-title">
+            <div class="section-heading">
+              <div><p class="eyebrow">DEPENDENCY GRAPH</p><h3 id="map-title">Impact map</h3></div>
+              <span class="map-legend"><i></i> selected file <b></b> downstream</span>
+            </div>
+            <div id="graph-wrap" class="graph-wrap">
+              <svg id="impact-graph" role="img" aria-label="Dependency impact graph"></svg>
+              <div id="graph-empty" class="graph-empty" hidden>Select a file to map its dependents.</div>
+            </div>
+          </section>
+
+          <section class="impact-panel" aria-labelledby="impact-title">
+            <div class="section-heading">
+              <div><p class="eyebrow">EXPLAINABLE PRIORITY</p><h3 id="impact-title">Impacted files</h3></div>
+              <span id="impact-total" class="count-badge">0</span>
+            </div>
+            <div id="impact-list" class="impact-list"></div>
+          </section>
+        </div>
+
+        <details class="method">
+          <summary>How the score works <span>＋</span></summary>
+          <div class="method-content">
+            <p>Scores prioritize investigation; they are not probabilities. A selected file starts at 100. Direct importers receive a higher base score than transitive dependents. Test files get a small priority boost, and recent Git edits add a capped churn bonus. Every result lists the evidence used.</p>
+            <ul id="limitations"></ul>
+          </div>
+        </details>
+      </section>
+
+      <footer>
+        <span>TRACE/MAP · LOCAL-FIRST REPOSITORY ANALYSIS</span>
+        <span>Source code is read, never executed.</span>
+      </footer>
+    </main>
+  </body>
+</html>

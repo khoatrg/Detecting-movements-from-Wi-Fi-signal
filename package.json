@@ -1,0 +1,14 @@
+{
+  "name": "trace-map-impact-explorer",
+  "version": "1.0.0",
+  "description": "Local, explainable Git change impact analysis",
+  "scripts": {
+    "start": "node server/index.js",
+    "test": "node --test"
+  },
+  "engines": {
+    "node": ">=20"
+  },
+  "license": "ISC",
+  "type": "module"
+}
