@@ -3,70 +3,103 @@
   <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <meta name="theme-color" content="#f5f7fb">
-    <title>Wi-Fi Movement Sensing</title>
+    <meta name="theme-color" content="#101821">
+    <title>Change Impact Explorer</title>
     <link rel="stylesheet" href="./styles.css">
     <script type="module" src="./src/app.js"></script>
   </head>
   <body>
     <main class="app">
-      <header class="intro">
-        <p class="eyebrow">LOCAL CSI SENSING</p>
-        <h1>Wi-Fi movement sensing</h1>
-        <p class="lede">Monitor real channel-state measurements from compatible ESP32 sensors on your local network.</p>
+      <header class="topbar">
+        <a class="brand" href="/" aria-label="Change Impact Explorer home">
+          <span class="brand-mark" aria-hidden="true">⌁</span>
+          <span>TRACE<span class="brand-light">/MAP</span></span>
+        </a>
+        <span class="local-badge"><span></span> LOCAL ANALYSIS</span>
       </header>
 
-      <section class="notice" aria-label="Hardware and privacy notice">
-        <span class="notice-icon" aria-hidden="true">i</span>
-        <p><strong>Hardware required.</strong> This page does not fabricate readings or scan from your browser. Connect an ESP32 CSI sensor using the setup guide. Motion and area estimates are experimental, require placement calibration, and are not precise tracking. Use only in spaces where everyone has given informed consent.</p>
+      <section class="intro">
+        <p class="eyebrow">CHANGE SURFACE INTELLIGENCE</p>
+        <h1>Know what a change<br><span>could affect.</span></h1>
+        <p class="lede">Trace imports, find downstream tests, and prioritize review with a transparent impact map grounded in your Git history.</p>
       </section>
 
-      <section class="panel" aria-labelledby="status-heading">
-        <div class="panel-heading">
-          <div>
-            <p class="eyebrow">LIVE SENSOR DATA</p>
-            <h2 id="status-heading">Movement status</h2>
+      <section class="workspace" aria-label="Repository impact analysis">
+        <div class="workspace-top">
+          <div class="repo-context">
+            <span class="repo-icon" aria-hidden="true">⌘</span>
+            <div>
+              <p class="repo-label">ANALYZING REPOSITORY</p>
+              <h2 id="repo-name">Loading repository…</h2>
+            </div>
           </div>
-          <span id="run-status" class="run-status" role="status">Not monitoring</span>
+          <button id="refresh" class="icon-button" type="button" aria-label="Refresh analysis" title="Refresh">↻</button>
         </div>
 
-        <div class="estimates">
-          <article class="estimate-card">
-            <p class="card-label">Rough area</p>
-            <p id="zone" class="estimate-value">Unavailable</p>
-            <p class="card-detail">Indicative only; sensor placement and room calibration matter</p>
-          </article>
-          <article class="estimate-card">
-            <p class="card-label">Signal activity</p>
-            <p id="motion" class="estimate-value">Waiting</p>
-            <p class="card-detail">A heuristic based on changes across CSI subcarriers</p>
-          </article>
-        </div>
+        <div id="error" class="error" role="alert" hidden></div>
 
-        <div class="sensor-heading">
-          <h3>Connected sensors</h3>
-          <span id="sensor-count">0 online</span>
-        </div>
-        <ul id="sensor-list" class="sensor-list" aria-live="polite">
-          <li class="empty-state">No sensor readings received yet.</li>
-        </ul>
-
-        <div class="controls">
-          <button id="start" type="button">Start monitoring</button>
-          <button id="stop" type="button" class="secondary" disabled>Pause</button>
-          <button id="refresh" type="button" class="text-button">Refresh now</button>
-        </div>
-        <form id="token-form" autocomplete="off">
-          <label class="token-label" for="web-token">Service token <span>(only if configured)</span></label>
-          <div class="token-controls">
-            <input id="web-token" name="service-token" class="token-input" type="password" autocomplete="off" spellcheck="false">
-            <button type="submit" class="secondary">Apply token</button>
+        <div class="selector-row">
+          <label for="source-file">What if this file changed?</label>
+          <div class="selector-controls">
+            <select id="source-file" aria-label="Choose a source file"></select>
+            <button id="analyze" type="button">Analyze impact <span aria-hidden="true">↗</span></button>
           </div>
-        </form>
-        <p id="sample-count" class="sample-count" aria-live="polite">Connect a configured sensor to begin.</p>
+          <p id="change-summary" class="change-summary">Checking working-tree changes…</p>
+        </div>
+
+        <div class="metrics" aria-label="Analysis summary">
+          <article class="metric">
+            <span class="metric-icon orange" aria-hidden="true">✳</span>
+            <div><p>CHANGED FILES</p><strong id="metric-changed">—</strong></div>
+          </article>
+          <article class="metric">
+            <span class="metric-icon blue" aria-hidden="true">⌘</span>
+            <div><p>IN THE BLAST RADIUS</p><strong id="metric-affected">—</strong></div>
+          </article>
+          <article class="metric">
+            <span class="metric-icon green" aria-hidden="true">✓</span>
+            <div><p>RELATED TESTS</p><strong id="metric-tests">—</strong></div>
+          </article>
+          <article class="metric">
+            <span class="metric-icon purple" aria-hidden="true">↗</span>
+            <div><p>HIGH RISK</p><strong id="metric-risk">—</strong></div>
+          </article>
+        </div>
+
+        <div class="analysis-grid">
+          <section class="map-panel" aria-labelledby="map-title">
+            <div class="section-heading">
+              <div><p class="eyebrow">DEPENDENCY GRAPH</p><h3 id="map-title">Impact map</h3></div>
+              <span class="map-legend"><i></i> selected file <b></b> downstream</span>
+            </div>
+            <div id="graph-wrap" class="graph-wrap">
+              <svg id="impact-graph" role="img" aria-label="Dependency impact graph"></svg>
+              <div id="graph-empty" class="graph-empty" hidden>Select a file to map its dependents.</div>
+            </div>
+          </section>
+
+          <section class="impact-panel" aria-labelledby="impact-title">
+            <div class="section-heading">
+              <div><p class="eyebrow">EXPLAINABLE PRIORITY</p><h3 id="impact-title">Impacted files</h3></div>
+              <span id="impact-total" class="count-badge">0</span>
+            </div>
+            <div id="impact-list" class="impact-list"></div>
+          </section>
+        </div>
+
+        <details class="method">
+          <summary>How the score works <span>＋</span></summary>
+          <div class="method-content">
+            <p>Scores prioritize investigation; they are not probabilities. A selected file starts at 100. Direct importers receive a higher base score than transitive dependents. Test files get a small priority boost, and recent Git edits add a capped churn bonus. Every result lists the evidence used.</p>
+            <ul id="limitations"></ul>
+          </div>
+        </details>
       </section>
 
-      <footer>CSI measurements are processed in memory on this local service and are not saved.</footer>
+      <footer>
+        <span>TRACE/MAP · LOCAL-FIRST REPOSITORY ANALYSIS</span>
+        <span>Source code is read, never executed.</span>
+      </footer>
     </main>
   </body>
 </html>

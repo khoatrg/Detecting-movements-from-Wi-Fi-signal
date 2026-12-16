@@ -1,74 +1,61 @@
-# Wi-Fi CSI Movement Sensing
+# TRACE/MAP — Change Impact Explorer
 
-This is a hardware-backed local web application. ESP32 devices capture Wi-Fi
-channel-state information (CSI), send measurements to the local Node service,
-and the browser displays changes in CSI amplitude. The browser does not scan
-Wi-Fi itself and the app does not generate pretend sensor readings.
+TRACE/MAP is a local web app that maps source imports from your Git working
+tree, estimates which modules and tests may be affected by a change, and
+explains each ranking with dependency distance and recent file churn. It uses
+Node.js built-ins only and does not execute code from the repository being
+analyzed.
 
 ## Requirements
 
-- ESP32 development board supported by Espressif ESP-IDF 5.x CSI APIs.
-- A 2.4 GHz Wi-Fi access point and a computer on the same local network.
-- Espressif ESP-IDF 5.x installed and configured.
-- Network traffic reaching the sensor. CSI is derived from received Wi-Fi
-  frames; an idle network may not produce enough samples for useful estimates.
+- Node.js 20 or newer
+- Git installed
+- A local Git repository containing JavaScript, TypeScript, or Python source
 
-## Start the local service
+## Run
 
-From the project directory, create a token for the sensor and browser:
+From this project directory, analyze the current repository:
 
 ```sh
-openssl rand -hex 24
+npm start
 ```
 
-Find the computer's local network IP address, then start the server with that
-token (replace the example token):
+Or point the app at another local Git repository:
 
 ```sh
-HOST=0.0.0.0 PORT=3000 CSI_TOKEN=replace-with-your-token npm start
+npm start -- /absolute/path/to/your/repository
 ```
 
-The server requires a token when listening beyond localhost. It keeps recent
-measurements in memory only. Allow port 3000 only on a trusted local network.
-Open `http://localhost:3000`, enter the same token under **Service token**, and
-select **Start monitoring**.
+Then open [http://127.0.0.1:3000](http://127.0.0.1:3000). Set `PORT` to use a
+different local port. The service binds to loopback only; it does not accept a
+repository path through the web UI or expose source file contents over the API.
 
-## Flash an ESP32 CSI sensor
+The dashboard starts with supported source files changed in the working tree
+relative to `HEAD`. Select any indexed file for a what-if impact analysis.
+Refresh after making changes to update the Git status view.
 
-Edit `firmware/esp32-csi/main/main.c` and set:
+## Analysis
 
-- `WIFI_SSID` and `WIFI_PASSWORD` for your 2.4 GHz network.
-- `CSI_ENDPOINT` to `http://<computer-local-ip>:3000/api/csi`.
-- `SENSOR_TOKEN` to the same token used by the local service.
-- `SENSOR_ID` to a short area label, such as `Zone_A`.
+- JavaScript and TypeScript relative `import`, `export ... from`, `require`,
+  and literal dynamic imports are resolved to files in the repository.
+- Python local `import` and `from ... import` statements are mapped to files.
+- The analyzer builds a reverse dependency graph to find transitive dependents.
+- Tests are identified by common test directories and filename suffixes.
+- Git history over the latest 100 commits contributes a capped churn bonus.
+- The interactive graph and each file’s explanation show the relationship
+  behind the score. Scores rank investigation priority; they are not
+  probabilities, test coverage, or proof that a file will fail.
 
-Build, flash, and view the serial log from the project directory:
-
-```sh
-idf.py -C firmware/esp32-csi set-target esp32
-idf.py -C firmware/esp32-csi build
-idf.py -C firmware/esp32-csi -p /dev/ttyUSB0 flash monitor
-```
-
-Use the serial device path appropriate for your computer. When the sensor
-connects and receives Wi-Fi frames, it sends a CSI magnitude vector about once
-per second. For a rough area estimate, flash another supported ESP32 with a
-different `SENSOR_ID` and place sensors in separately calibrated areas.
-
-## What the estimates mean
-
-The service normalizes each CSI magnitude vector and compares consecutive
-vectors. Sustained changes are shown as **signal change detected**; the
-threshold is a simple heuristic, not a trained or validated people detector.
-When at least two sensors report different activity levels, the UI may identify
-the sensor area with the strongest changes. One sensor cannot provide a rough
-area estimate. Multipath, furniture, hardware, placement, and network traffic
-can all affect results; test and calibrate in the deployment space. This is
-not precise localization and does not identify a person.
+The analyzer skips hidden directories, common generated/dependency directories,
+files above 512 KiB, and repositories exceeding 2,500 source files or 20 MiB of
+source. Import parsing is static and heuristic: dynamic paths, aliases,
+generated code, runtime reflection, and many language ecosystems are not
+covered. Current analysis compares the working tree with `HEAD`; it does not
+compare branches or analyze test coverage reports.
 
 ## Tests
 
-Run the signal processing tests with:
+Run parser, graph, risk ranking, and Git integration tests:
 
 ```sh
 npm test
@@ -76,6 +63,7 @@ npm test
 
 ## Privacy
 
-Run only in spaces where everyone has given informed consent. The service binds
-to localhost by default; exposing it to a LAN requires a token for both sensor
-uploads and browser status requests. No measurements are written to disk.
+Repository paths and source contents remain on the local machine. The API
+returns file paths and impact metadata only; it does not transmit or persist
+source code. Treat the results as review guidance and run the relevant tests
+before merging.
