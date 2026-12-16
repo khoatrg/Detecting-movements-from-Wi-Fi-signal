@@ -1,0 +1,68 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="theme-color" content="#f5f7fb">
+    <title>Wi-Fi Movement Demo</title>
+    <link rel="stylesheet" href="./styles.css">
+    <script type="module" src="./src/app.js"></script>
+  </head>
+  <body>
+    <main class="app">
+      <header class="intro">
+        <p class="eyebrow">LOCAL SIMULATION</p>
+        <h1>Wi-Fi movement demo</h1>
+        <p class="lede">See how changing signal strength can suggest movement between two rough zones.</p>
+      </header>
+
+      <section class="notice" aria-label="Simulation notice">
+        <span class="notice-icon" aria-hidden="true">i</span>
+        <p><strong>Simulation only.</strong> This demo generates example readings in your browser. It does not scan Wi-Fi, access a device, or locate real people. Use real sensing only with suitable equipment and everyone’s informed consent.</p>
+      </section>
+
+      <section class="panel" aria-labelledby="status-heading">
+        <div class="panel-heading">
+          <div>
+            <p class="eyebrow">LIVE ESTIMATE</p>
+            <h2 id="status-heading">Movement status</h2>
+          </div>
+          <span id="run-status" class="run-status" role="status">Ready</span>
+        </div>
+
+        <div class="estimates">
+          <article class="estimate-card">
+            <p class="card-label">Rough zone</p>
+            <p id="zone" class="estimate-value">—</p>
+            <p class="card-detail">Based on the stronger simulated signal</p>
+          </article>
+          <article class="estimate-card">
+            <p class="card-label">Motion</p>
+            <p id="motion" class="estimate-value">—</p>
+            <p class="card-detail">Based on change between readings</p>
+          </article>
+        </div>
+
+        <div class="signal-grid" aria-label="Simulated access point signal strengths">
+          <div class="signal">
+            <span class="signal-name"><span class="dot dot-a"></span>Access point A</span>
+            <strong id="signal-a">—</strong>
+          </div>
+          <div class="signal">
+            <span class="signal-name"><span class="dot dot-b"></span>Access point B</span>
+            <strong id="signal-b">—</strong>
+          </div>
+        </div>
+
+        <div class="controls">
+          <button id="start" type="button">Start simulation</button>
+          <button id="stop" type="button" class="secondary" disabled>Pause</button>
+          <button id="reset" type="button" class="text-button">Reset</button>
+        </div>
+        <p id="sample-count" class="sample-count" aria-live="polite">No readings yet</p>
+      </section>
+
+      <footer>Example values are generated locally and are not transmitted or saved.</footer>
+    </main>
+  </body>
+</html>

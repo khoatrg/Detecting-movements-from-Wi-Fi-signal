@@ -1,17 +1,10 @@
 {
   "name": "detecting-movements-from-wi-fi-signal",
   "version": "1.0.0",
-  "description": "",
-  "main": "index.js",
+  "description": "A local, synthetic Wi-Fi movement sensing demo",
   "scripts": {
-    "test": "echo \"Error: no test specified\" && exit 1"
+    "test": "node --test"
   },
-  "repository": {
-    "type": "git",
-    "url": "http://localhost:26831/khoatrg/Detecting-movements-from-Wi-Fi-signal"
-  },
-  "keywords": [],
-  "author": "",
   "license": "ISC",
-  "type": "commonjs"
+  "type": "module"
 }
