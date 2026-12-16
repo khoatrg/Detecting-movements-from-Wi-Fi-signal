@@ -8,7 +8,7 @@ import { analyzeRepository, buildDependencyGraph, rankImpacts } from "../server/
 
 test("builds local JavaScript and Python dependency edges but ignores package imports", () => {
   const files = new Map([
-    ["src/main.js", 'import { run } from "./worker.js";\nconst fs = require("node:fs");'],
+    ["src/main.js", 'import {\n  run,\n} from "./worker.js";\nconst fs = require("node:fs");'],
     ["src/worker.js", "export function run() {}"],
     ["pkg/__init__.py", ""],
     ["pkg/worker.py", "from pkg import helper\nimport os"],

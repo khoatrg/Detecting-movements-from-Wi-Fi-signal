@@ -93,7 +93,7 @@ function importSpecifiers(filePath, content) {
   }
 
   const patterns = [
-    /(?:^|\n)\s*(?:import|export)\s+(?:[^'"\n]*?\s+from\s+)?["']([^"']+)["']/g,
+    /(?:^|\n)\s*(?:import|export)\s+(?:[\s\S]{0,2048}?\s+from\s+)?["']([^'"\n]+)["']/g,
     /\brequire\s*\(\s*["']([^"']+)["']\s*\)/g,
     /\bimport\s*\(\s*["']([^"']+)["']\s*\)/g,
   ];
