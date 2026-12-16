@@ -225,12 +225,23 @@ h1 {
 .token-input {
   width: min(100%, 360px);
   min-height: 38px;
-  margin-top: 7px;
   padding: 8px 10px;
   border: 1px solid #dce1ea;
   border-radius: 8px;
   color: #222c40;
   font: inherit;
+}
+
+.token-controls {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+  margin-top: 7px;
+}
+
+.token-controls button {
+  min-height: 38px;
 }
 
 .token-input:focus-visible {

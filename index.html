@@ -34,7 +34,7 @@
           <article class="estimate-card">
             <p class="card-label">Rough area</p>
             <p id="zone" class="estimate-value">Unavailable</p>
-            <p class="card-detail">Requires multiple sensors and room calibration</p>
+            <p class="card-detail">Indicative only; sensor placement and room calibration matter</p>
           </article>
           <article class="estimate-card">
             <p class="card-label">Signal activity</p>
@@ -56,8 +56,13 @@
           <button id="stop" type="button" class="secondary" disabled>Pause</button>
           <button id="refresh" type="button" class="text-button">Refresh now</button>
         </div>
-        <label class="token-label" for="web-token">Service token <span>(only if configured)</span></label>
-        <input id="web-token" class="token-input" type="password" autocomplete="off" spellcheck="false">
+        <form id="token-form" autocomplete="off">
+          <label class="token-label" for="web-token">Service token <span>(only if configured)</span></label>
+          <div class="token-controls">
+            <input id="web-token" name="service-token" class="token-input" type="password" autocomplete="off" spellcheck="false">
+            <button type="submit" class="secondary">Apply token</button>
+          </div>
+        </form>
         <p id="sample-count" class="sample-count" aria-live="polite">Connect a configured sensor to begin.</p>
       </section>
 

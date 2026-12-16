@@ -91,6 +91,10 @@ async function serveStatic(pathname, response) {
 
 const server = http.createServer(async (request, response) => {
   const url = new URL(request.url, "http://localhost");
+  if (request.method === "GET" && url.pathname === "/favicon.ico") {
+    response.writeHead(204).end();
+    return;
+  }
   if (request.method === "GET" && url.pathname === "/api/status") {
     if (!isAuthorized(request)) {
       response.writeHead(401, { "Content-Type": "application/json" });

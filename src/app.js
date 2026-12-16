@@ -93,3 +93,7 @@ function stop() {
 elements.start.addEventListener("click", start);
 elements.stop.addEventListener("click", stop);
 elements.refresh.addEventListener("click", refreshStatus);
+document.querySelector("#token-form").addEventListener("submit", (event) => {
+  event.preventDefault();
+  refreshStatus();
+});
