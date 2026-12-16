@@ -44,6 +44,18 @@ function sendJson(response, status, value) {
   response.end(JSON.stringify(value));
 }
 
+function isLocalRequest(request) {
+  try {
+    const hostName = new URL(`http://${request.headers.host}`).hostname;
+    if (!["127.0.0.1", "localhost", "[::1]", "::1"].includes(hostName)) return false;
+    if (!request.headers.origin) return true;
+    const originHost = new URL(request.headers.origin).hostname;
+    return ["127.0.0.1", "localhost", "[::1]", "::1"].includes(originHost);
+  } catch {
+    return false;
+  }
+}
+
 async function serveStatic(pathname, response) {
   let decodedPath;
   try {
@@ -77,6 +89,10 @@ async function serveStatic(pathname, response) {
 
 const server = http.createServer(async (request, response) => {
   const url = new URL(request.url, "http://localhost");
+  if (!isLocalRequest(request)) {
+    response.writeHead(403).end("Local requests only");
+    return;
+  }
   if (request.method === "GET" && url.pathname === "/favicon.ico") {
     response.writeHead(204).end();
     return;
@@ -91,7 +107,8 @@ const server = http.createServer(async (request, response) => {
   }
   if (request.method === "POST" && url.pathname === "/api/impact") {
     try {
-      const { files } = await readJson(request);
+      const payload = await readJson(request);
+      const files = payload?.files;
       if (!Array.isArray(files) || files.length === 0 || files.length > MAX_CHANGES) {
         sendJson(response, 400, { error: `Select between 1 and ${MAX_CHANGES} files.` });
         return;

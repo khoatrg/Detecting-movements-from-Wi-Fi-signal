@@ -18,7 +18,6 @@ const elements = {
 
 const svgNamespace = "http://www.w3.org/2000/svg";
 let repositoryAnalysis = null;
-let currentImpacts = [];
 
 function showError(message) {
   elements.error.textContent = message;
@@ -139,7 +138,6 @@ function focusImpact(filePath) {
 }
 
 function renderImpacts(impacts) {
-  currentImpacts = impacts;
   elements.impactList.replaceChildren();
   const testCount = impacts.filter((item) => item.isTest).length;
   const highRiskCount = impacts.filter((item) => item.risk === "High").length;

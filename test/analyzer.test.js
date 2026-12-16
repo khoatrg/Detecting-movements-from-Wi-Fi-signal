@@ -13,11 +13,13 @@ test("builds local JavaScript and Python dependency edges but ignores package im
     ["pkg/__init__.py", ""],
     ["pkg/worker.py", "from pkg import helper\nimport os"],
     ["pkg/helper.py", "VALUE = 1"],
+    ["pkg/runner.py", "from . import helper\n"],
   ]);
   const graph = buildDependencyGraph(files);
 
   assert.deepEqual(graph.get("src/main.js"), ["src/worker.js"]);
   assert.deepEqual(graph.get("pkg/worker.py"), ["pkg/helper.py"]);
+  assert.deepEqual(graph.get("pkg/runner.py"), ["pkg/helper.py"]);
 });
 
 test("ranks transitive dependents and tests with explicit reasons", () => {
@@ -74,4 +76,26 @@ test("analyzes a Git working tree and connects impacted tests", async (t) => {
     ["tests/view.test.js"],
   );
   assert.ok(analysis.impacts.find((item) => item.file === "tests/view.test.js").score > 0);
+});
+
+test("supports a Git repository with no commits yet", async (t) => {
+  const root = await mkdtemp(path.join(os.tmpdir(), "trace-map-empty-git-"));
+  t.after(() => rm(root, { recursive: true, force: true }));
+  await mkdir(path.join(root, "src"), { recursive: true });
+  await writeFile(path.join(root, "src", "app.py"), "VALUE = 1\n");
+  execFileSync("git", ["init"], { cwd: root });
+  execFileSync("git", ["add", "."], { cwd: root });
+
+  const analysis = await analyzeRepository(root);
+  assert.deepEqual(analysis.changedFiles, ["src/app.py"]);
+  assert.equal(analysis.impacts[0].file, "src/app.py");
+});
+
+test("requires the selected repository root", async (t) => {
+  const root = await mkdtemp(path.join(os.tmpdir(), "trace-map-root-"));
+  t.after(() => rm(root, { recursive: true, force: true }));
+  await mkdir(path.join(root, "src"), { recursive: true });
+  execFileSync("git", ["init"], { cwd: root });
+
+  await assert.rejects(() => analyzeRepository(path.join(root, "src")), /repository root/);
 });

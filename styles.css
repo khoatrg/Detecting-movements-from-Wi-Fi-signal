@@ -484,6 +484,10 @@ summary:focus-visible,
   text-align: center;
 }
 
+.graph-empty[hidden] {
+  display: none;
+}
+
 .count-badge {
   padding: 4px 8px;
   border: 1px solid #354751;

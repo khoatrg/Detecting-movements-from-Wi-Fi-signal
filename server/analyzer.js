@@ -1,6 +1,6 @@
 import { execFile as execFileCallback } from "node:child_process";
 import { promisify } from "node:util";
-import { readdir, readFile, realpath } from "node:fs/promises";
+import { readdir, readFile, realpath, stat } from "node:fs/promises";
 import path from "node:path";
 
 const execFile = promisify(execFileCallback);
@@ -21,6 +21,7 @@ const MAX_FILES = 2500;
 const MAX_FILE_BYTES = 512 * 1024;
 const MAX_TOTAL_BYTES = 20 * 1024 * 1024;
 const MAX_CHANGES = 20;
+const MAX_GRAPH_EDGES = 20000;
 
 async function git(root, args) {
   const { stdout } = await execFile("git", args, {
@@ -60,12 +61,13 @@ async function walkSourceFiles(root) {
 
       const absolutePath = path.join(directory, entry.name);
       const relativePath = path.relative(root, absolutePath).split(path.sep).join("/");
-      const content = await readFile(absolutePath);
-      if (content.length > MAX_FILE_BYTES) continue;
-      totalBytes += content.length;
+      const fileStat = await stat(absolutePath);
+      if (fileStat.size > MAX_FILE_BYTES) continue;
+      totalBytes += fileStat.size;
       if (totalBytes > MAX_TOTAL_BYTES) {
         throw new Error("Repository source exceeds the 20 MiB analysis limit.");
       }
+      const content = await readFile(absolutePath);
       files.set(relativePath, content.toString("utf8"));
     }
   }
@@ -82,7 +84,8 @@ function importSpecifiers(filePath, content) {
     for (const match of content.matchAll(fromPattern)) {
       const importedNames = match[2].split(",").map((name) => name.trim().split(/\s+as\s+/)[0]);
       for (const name of importedNames) {
-        found.push(name && name !== "*" ? `${match[1]}.${name}` : match[1]);
+        const moduleName = match[1].endsWith(".") ? match[1] : `${match[1]}.`;
+        found.push(name && name !== "*" ? `${moduleName}${name}` : match[1]);
       }
     }
     for (const match of content.matchAll(importPattern)) found.push(match[1]);
@@ -104,8 +107,18 @@ function importSpecifiers(filePath, content) {
 
 function resolveImport(fromFile, imported, files) {
   const { specifier, python } = imported;
-  let basePath;
   if (python) {
+    if (specifier.startsWith(".")) {
+      const relativeMatch = /^(\.+)(.*)$/.exec(specifier);
+      let directory = path.posix.dirname(fromFile);
+      for (let level = 1; level < relativeMatch[1].length; level++) {
+        directory = path.posix.dirname(directory);
+      }
+      const suffix = relativeMatch[2].replaceAll(".", "/");
+      const candidate = suffix ? path.posix.join(directory, suffix) : directory;
+      return [candidate, `${candidate}.py`, `${candidate}/__init__.py`]
+        .find((item) => files.has(item)) ?? null;
+    }
     const moduleParts = specifier.split(".");
     while (moduleParts.length > 0) {
       const candidate = moduleParts.join("/");
@@ -118,7 +131,7 @@ function resolveImport(fromFile, imported, files) {
   }
 
   if (!specifier.startsWith(".")) return null;
-  basePath = path.posix.normalize(path.posix.join(path.posix.dirname(fromFile), specifier));
+  const basePath = path.posix.normalize(path.posix.join(path.posix.dirname(fromFile), specifier));
   const extension = path.posix.extname(basePath);
   const candidates = extension
     ? [basePath, `${basePath.slice(0, -extension.length)}.js`, `${basePath.slice(0, -extension.length)}.ts`]
@@ -238,13 +251,22 @@ export async function analyzeRepository(repositoryPath, selectedFiles = null) {
 
   const files = await walkSourceFiles(root);
   const dependencies = buildDependencyGraph(files);
-  const changedTracked = parseNullSeparated(await git(root, ["diff", "--name-only", "-z", "HEAD", "--"]));
+  let hasHead = true;
+  try {
+    await git(root, ["rev-parse", "--verify", "HEAD"]);
+  } catch {
+    hasHead = false;
+  }
+  const changedTracked = parseNullSeparated(await git(
+    root,
+    hasHead ? ["diff", "--name-only", "-z", "HEAD", "--"] : ["ls-files", "-z"],
+  ));
   const changedUntracked = parseNullSeparated(await git(root, ["ls-files", "--others", "--exclude-standard", "-z"]));
   const changed = [...new Set([...changedTracked, ...changedUntracked])];
   const supportedChanges = changed.filter((filePath) => files.has(filePath));
-  const historyPaths = parseNullSeparated(await git(root, [
-    "log", "-n", "100", "--format=", "--name-only", "-z", "--",
-  ]));
+  const historyPaths = hasHead
+    ? parseNullSeparated(await git(root, ["log", "-n", "100", "--format=", "--name-only", "-z", "--"]))
+    : [];
   const churn = new Map();
   for (const filePath of historyPaths) churn.set(filePath, (churn.get(filePath) ?? 0) + 1);
   const analysisChanges = selectedFiles ?? supportedChanges;
@@ -258,12 +280,15 @@ export async function analyzeRepository(repositoryPath, selectedFiles = null) {
   }));
   const edges = [];
   for (const [source, targets] of dependencies) {
-    for (const target of targets) edges.push({ from: source, to: target });
+    for (const target of targets) {
+      if (edges.length >= MAX_GRAPH_EDGES) break;
+      edges.push({ from: source, to: target });
+    }
+    if (edges.length >= MAX_GRAPH_EDGES) break;
   }
 
   return {
     repository: path.basename(root),
-    root,
     totalFiles: files.size,
     changedFiles: supportedChanges,
     ignoredChangedFiles: changed.length - supportedChanges.length,
