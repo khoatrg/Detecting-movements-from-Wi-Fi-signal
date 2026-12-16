@@ -1,8 +1,9 @@
 {
   "name": "detecting-movements-from-wi-fi-signal",
   "version": "1.0.0",
-  "description": "A local, synthetic Wi-Fi movement sensing demo",
+  "description": "Local Wi-Fi CSI movement sensing with ESP32 hardware",
   "scripts": {
+    "start": "node server/index.js",
     "test": "node --test"
   },
   "license": "ISC",

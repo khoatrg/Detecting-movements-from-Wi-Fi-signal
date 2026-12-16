@@ -1,85 +1,95 @@
-import { estimateMovement } from "./signal.js";
-
 const elements = {
   motion: document.querySelector("#motion"),
   runStatus: document.querySelector("#run-status"),
   sampleCount: document.querySelector("#sample-count"),
-  signalA: document.querySelector("#signal-a"),
-  signalB: document.querySelector("#signal-b"),
+  sensorCount: document.querySelector("#sensor-count"),
+  sensorList: document.querySelector("#sensor-list"),
+  token: document.querySelector("#web-token"),
   start: document.querySelector("#start"),
   stop: document.querySelector("#stop"),
-  reset: document.querySelector("#reset"),
+  refresh: document.querySelector("#refresh"),
   zone: document.querySelector("#zone"),
 };
 
 let intervalId = null;
-let previousReading = null;
-let sampleCount = 0;
-let currentZone = "A";
+let monitoring = false;
 
-function randomVariation() {
-  return Math.round((Math.random() * 4 - 2) * 10) / 10;
-}
+function renderStatus(status) {
+  const onlineSensors = status.sensors.filter((sensor) => sensor.online);
+  elements.sensorCount.textContent = `${status.onlineCount} online`;
+  elements.sensorList.replaceChildren();
 
-function createSimulatedReading() {
-  if (sampleCount > 0 && sampleCount % 7 === 0) {
-    currentZone = currentZone === "A" ? "B" : "A";
+  if (status.sensors.length === 0) {
+    const empty = document.createElement("li");
+    empty.className = "empty-state";
+    empty.textContent = "No sensor readings received yet.";
+    elements.sensorList.append(empty);
+  } else {
+    for (const sensor of status.sensors) {
+      const item = document.createElement("li");
+      item.className = "sensor";
+      const name = document.createElement("span");
+      name.className = "sensor-name";
+      name.textContent = sensor.sensorId;
+      const detail = document.createElement("span");
+      detail.className = "sensor-detail";
+      detail.textContent = sensor.online
+        ? `${sensor.rssi} dBm · ${sensor.activityScore.toFixed(1)} activity · ${sensor.samplesReceived} samples`
+        : "Offline";
+      item.append(name, detail);
+      elements.sensorList.append(item);
+    }
   }
 
-  return currentZone === "A"
-    ? { accessPointA: -44 + randomVariation(), accessPointB: -72 + randomVariation() }
-    : { accessPointA: -72 + randomVariation(), accessPointB: -44 + randomVariation() };
+  elements.motion.textContent = onlineSensors.length === 0
+    ? "Waiting for sensor"
+    : status.movementDetected ? "Signal change detected" : "No notable changes";
+  elements.zone.textContent = status.roughZone ? `Near ${status.roughZone}` : "Unavailable";
+  elements.sampleCount.textContent = onlineSensors.length >= 2
+    ? "Area estimates compare activity across sensors; calibrate placement for each room."
+    : onlineSensors.length === 1
+      ? "One sensor online. Add another sensor for a rough area estimate."
+      : "Waiting for a CSI sensor. Check its Wi-Fi and service configuration.";
+  elements.runStatus.textContent = monitoring
+    ? onlineSensors.length > 0 ? "Sensors online" : "Listening"
+    : "Not monitoring";
+  elements.runStatus.classList.toggle("is-running", monitoring && onlineSensors.length > 0);
 }
 
-function renderReading(reading) {
-  const estimate = estimateMovement(reading, previousReading);
-  elements.zone.textContent = estimate.zone;
-  elements.motion.textContent = estimate.movementDetected ? "Movement detected" : "No movement";
-  elements.signalA.textContent = `${reading.accessPointA.toFixed(1)} dBm`;
-  elements.signalB.textContent = `${reading.accessPointB.toFixed(1)} dBm`;
-  sampleCount += 1;
-  elements.sampleCount.textContent = `Simulated readings: ${sampleCount}`;
-  previousReading = reading;
-}
-
-function tick() {
-  renderReading(createSimulatedReading());
+async function refreshStatus() {
+  try {
+    const response = await fetch("/api/status", {
+      cache: "no-store",
+      headers: elements.token.value ? { "X-CSI-Token": elements.token.value } : {},
+    });
+    if (!response.ok) throw new Error("Status request failed");
+    renderStatus(await response.json());
+  } catch {
+    elements.runStatus.textContent = "Service unavailable";
+    elements.runStatus.classList.remove("is-running");
+    elements.motion.textContent = "Cannot reach local service";
+  }
 }
 
 function start() {
-  if (intervalId !== null) return;
-  elements.runStatus.textContent = "Running";
-  elements.runStatus.classList.add("is-running");
+  if (monitoring) return;
+  monitoring = true;
   elements.start.disabled = true;
   elements.stop.disabled = false;
-  tick();
-  intervalId = window.setInterval(tick, 1200);
+  refreshStatus();
+  intervalId = window.setInterval(refreshStatus, 1000);
 }
 
 function stop() {
-  if (intervalId !== null) {
-    window.clearInterval(intervalId);
-    intervalId = null;
-  }
+  monitoring = false;
+  window.clearInterval(intervalId);
+  intervalId = null;
   elements.runStatus.textContent = "Paused";
   elements.runStatus.classList.remove("is-running");
   elements.start.disabled = false;
   elements.stop.disabled = true;
 }
 
-function reset() {
-  stop();
-  previousReading = null;
-  sampleCount = 0;
-  currentZone = "A";
-  elements.runStatus.textContent = "Ready";
-  elements.zone.textContent = "—";
-  elements.motion.textContent = "—";
-  elements.signalA.textContent = "—";
-  elements.signalB.textContent = "—";
-  elements.sampleCount.textContent = "No readings yet";
-}
-
 elements.start.addEventListener("click", start);
 elements.stop.addEventListener("click", stop);
-elements.reset.addEventListener("click", reset);
+elements.refresh.addEventListener("click", refreshStatus);

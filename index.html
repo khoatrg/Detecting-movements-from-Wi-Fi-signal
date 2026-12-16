@@ -4,65 +4,64 @@
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="theme-color" content="#f5f7fb">
-    <title>Wi-Fi Movement Demo</title>
+    <title>Wi-Fi Movement Sensing</title>
     <link rel="stylesheet" href="./styles.css">
     <script type="module" src="./src/app.js"></script>
   </head>
   <body>
     <main class="app">
       <header class="intro">
-        <p class="eyebrow">LOCAL SIMULATION</p>
-        <h1>Wi-Fi movement demo</h1>
-        <p class="lede">See how changing signal strength can suggest movement between two rough zones.</p>
+        <p class="eyebrow">LOCAL CSI SENSING</p>
+        <h1>Wi-Fi movement sensing</h1>
+        <p class="lede">Monitor real channel-state measurements from compatible ESP32 sensors on your local network.</p>
       </header>
 
-      <section class="notice" aria-label="Simulation notice">
+      <section class="notice" aria-label="Hardware and privacy notice">
         <span class="notice-icon" aria-hidden="true">i</span>
-        <p><strong>Simulation only.</strong> This demo generates example readings in your browser. It does not scan Wi-Fi, access a device, or locate real people. Use real sensing only with suitable equipment and everyone’s informed consent.</p>
+        <p><strong>Hardware required.</strong> This page does not fabricate readings or scan from your browser. Connect an ESP32 CSI sensor using the setup guide. Motion and area estimates are experimental, require placement calibration, and are not precise tracking. Use only in spaces where everyone has given informed consent.</p>
       </section>
 
       <section class="panel" aria-labelledby="status-heading">
         <div class="panel-heading">
           <div>
-            <p class="eyebrow">LIVE ESTIMATE</p>
+            <p class="eyebrow">LIVE SENSOR DATA</p>
             <h2 id="status-heading">Movement status</h2>
           </div>
-          <span id="run-status" class="run-status" role="status">Ready</span>
+          <span id="run-status" class="run-status" role="status">Not monitoring</span>
         </div>
 
         <div class="estimates">
           <article class="estimate-card">
-            <p class="card-label">Rough zone</p>
-            <p id="zone" class="estimate-value">—</p>
-            <p class="card-detail">Based on the stronger simulated signal</p>
+            <p class="card-label">Rough area</p>
+            <p id="zone" class="estimate-value">Unavailable</p>
+            <p class="card-detail">Requires multiple sensors and room calibration</p>
           </article>
           <article class="estimate-card">
-            <p class="card-label">Motion</p>
-            <p id="motion" class="estimate-value">—</p>
-            <p class="card-detail">Based on change between readings</p>
+            <p class="card-label">Signal activity</p>
+            <p id="motion" class="estimate-value">Waiting</p>
+            <p class="card-detail">A heuristic based on changes across CSI subcarriers</p>
           </article>
         </div>
 
-        <div class="signal-grid" aria-label="Simulated access point signal strengths">
-          <div class="signal">
-            <span class="signal-name"><span class="dot dot-a"></span>Access point A</span>
-            <strong id="signal-a">—</strong>
-          </div>
-          <div class="signal">
-            <span class="signal-name"><span class="dot dot-b"></span>Access point B</span>
-            <strong id="signal-b">—</strong>
-          </div>
+        <div class="sensor-heading">
+          <h3>Connected sensors</h3>
+          <span id="sensor-count">0 online</span>
         </div>
+        <ul id="sensor-list" class="sensor-list" aria-live="polite">
+          <li class="empty-state">No sensor readings received yet.</li>
+        </ul>
 
         <div class="controls">
-          <button id="start" type="button">Start simulation</button>
+          <button id="start" type="button">Start monitoring</button>
           <button id="stop" type="button" class="secondary" disabled>Pause</button>
-          <button id="reset" type="button" class="text-button">Reset</button>
+          <button id="refresh" type="button" class="text-button">Refresh now</button>
         </div>
-        <p id="sample-count" class="sample-count" aria-live="polite">No readings yet</p>
+        <label class="token-label" for="web-token">Service token <span>(only if configured)</span></label>
+        <input id="web-token" class="token-input" type="password" autocomplete="off" spellcheck="false">
+        <p id="sample-count" class="sample-count" aria-live="polite">Connect a configured sensor to begin.</p>
       </section>
 
-      <footer>Example values are generated locally and are not transmitted or saved.</footer>
+      <footer>CSI measurements are processed in memory on this local service and are not saved.</footer>
     </main>
   </body>
 </html>
